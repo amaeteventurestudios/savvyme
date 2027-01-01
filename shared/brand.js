@@ -10,6 +10,7 @@ export const logo = (href = link('home')) => `<a class="logo" href="${href}">${L
 
 const PARTS = ['start', 'app'];
 export function link(part, hash = '') {
+  if (window.SavvyNative) return `/${part === 'start' ? 'start' : 'app'}/index.html${hash}`;   // the phone apps need the file's full name
   const h = location.hostname;
   const m = h.match(/^(start|app|www)\.(.+)$/);
   const base = m ? m[2] : h;

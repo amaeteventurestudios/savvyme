@@ -7,7 +7,7 @@ body { min-height: 100dvh; }
 .backdrop .b3 { width: 260px; height: 260px; background: #2BB3A2; left: 20%; bottom: -140px; opacity: .22; animation: bd1 28s ease-in-out infinite reverse; }
 @keyframes bd1 { 50% { transform: translate(60px, 40px) scale(1.15); } }
 @keyframes bd2 { 50% { transform: translate(-50px, -30px) scale(.9); } }
-.shell { max-width: 560px; margin: 0 auto; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); min-height: 100dvh; display: flex; flex-direction: column; }
+.shell { max-width: 560px; margin: 0 auto; padding: env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom)); min-height: 100dvh; display: flex; flex-direction: column; }
 header { display: flex; align-items: center; justify-content: space-between; height: 58px; }
 header .back, header .sp { width: 40px; height: 40px; }
 header .back { border: 0; background: transparent; border-radius: 12px; display: grid; place-items: center; cursor: pointer; color: var(--ink); }

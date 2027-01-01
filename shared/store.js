@@ -1,6 +1,7 @@
 // Progress, streaks and Sparks. Always kept in the browser; when someone signs in, shared/account.js also keeps a copy
 // on the server (PocketBase) and merges the two, so progress follows them to any device.
 import { COURSES, course } from './courses.js';
+import { N } from './native.js';
 
 const KEY = 'savvyme-v1';
 const blank = () => ({ profile: {}, active: null, progress: {}, days: {}, sparks: 0, freezes: 1, freezeWeek: null, shelf: [], plan: 'free', reviews: [] });
@@ -43,7 +44,7 @@ export const encodeProfile = p => btoa(unescape(encodeURIComponent(JSON.stringif
 export const decodeProfile = s => { try { return JSON.parse(decodeURIComponent(escape(atob(s)))); } catch { return null; } };
 
 // ---- courses ----
-export const pro = () => S.plan === 'pro' || S.plan === 'trial';
+export const pro = () => !!N || S.plan === 'pro' || S.plan === 'trial';
 export const doneIn = id => (S.progress[id] || []);
 export function nextIndex(id) { const c = course(id); const d = doneIn(id); const i = c.lessons.findIndex(l => !d.includes(l)); return i < 0 ? c.lessons.length : i; }
 export const locked = (c, i) => !pro() && (c.pro || i >= 7);

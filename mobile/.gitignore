@@ -1,0 +1,4 @@
+node_modules/
+www/
+.cache/
+src/offline.gen.js

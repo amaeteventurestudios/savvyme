@@ -7,6 +7,7 @@ import * as St from '../shared/store.js';
 import { stagger, countAll, confetti, burstFrom, calm } from '../shared/motion.js';
 import * as Acc from '../shared/account.js';
 import { track, who } from '../shared/analytics.js';
+import { N } from '../shared/native.js';
 
 const $ = s => document.querySelector(s);
 const S = St.state;
@@ -24,7 +25,7 @@ if (hp) { const p = St.decodeProfile(hp[1]); if (p) St.setProfile(p); history.re
 const TABS = [['today', 'Today', 'home'], ['discover', 'Discover', 'compass'], ['courses', 'Courses', 'book'], ['workshop', 'Workshop', 'shelf'], ['me', 'Me', 'user']];
 let tab = 'today', sub = null;
 function tabs() {
-  $('#tabs').innerHTML = logo(link('home')) + TABS.map(([id, label, ic]) => `<button class="${tab === id ? 'on' : ''}" data-t="${id}">${icon(ic, 22)}<span>${label}</span></button>`).join('');
+  $('#tabs').innerHTML = logo(link(N ? 'app' : 'home')) + TABS.map(([id, label, ic]) => `<button class="${tab === id ? 'on' : ''}" data-t="${id}">${icon(ic, 22)}<span>${label}</span></button>`).join('');
   $('#tabs').querySelectorAll('button').forEach(b => b.onclick = () => { tab = b.dataset.t; sub = null; draw(); scrollTo(0, 0); });
 }
 let last = null;
@@ -59,7 +60,7 @@ function today() {
       <h2>${hook(id)}</h2><p>${L(id).title} · about 5 min</p>
       ${doneToday ? `<div class="done">${icon('check', 20)} Today's lesson done. Want another?</div><p></p>` : ''}
       <button class="btn" id="go">${lock ? icon('lock', 18) + ' Unlock with Pro' : icon('play', 18, true) + (doneToday ? ' Keep going' : ' Start today\'s lesson')}</button></div>`
-      : `<div class="hero" style="background:${c.color}"><small>${c.title}</small><h2>Course complete!</h2><p>Your certificate is on its way. Pick your next course.</p><button class="btn" id="go">Choose a course</button></div>`}
+      : `<div class="hero" style="background:${c.color}"><small>${c.title}</small><h2>Course complete!</h2><p>${N ? 'You finished every lesson. Pick your next course.' : 'Your certificate is on its way. Pick your next course.'}</p><button class="btn" id="go">Choose a course</button></div>`}
     <div class="streaks"><div class="card">${icon('flame', 20, true)}<b data-count="${s.daily}">${s.daily}</b><span>day streak</span></div><div class="card">${icon('calendar', 20)}<b data-count="${s.weekly}">${s.weekly}</b><span>week streak</span></div><div class="card">${icon('trophy', 20)}<b data-count="${s.monthly}">${s.monthly}</b><span>month streak</span></div></div>
     <div class="card lvl"><div class="t"><span>Level ${lv.n}: ${lv.name}</span><span class="muted">${lv.next ? `${S().sparks} / ${lv.next} Sparks` : 'Top level'}</span></div><div class="meter"><i style="width:${Math.round(lv.pct * 100)}%"></i></div></div>
     <div class="row2">${reviewTile()}${discoverTile()}</div>`;
@@ -72,24 +73,26 @@ function reviewTile() {
   if (due.length) return `<button class="tile" data-play="${due[0].id}"><small>Review</small><b>${L(due[0].id).title}</b><span>A few questions came back</span></button>`;
   return `<button class="tile" data-tab="workshop"><small>Workshop</small><b>${S().shelf.length} on your shelf</b><span>Everything you've finished</span></button>`;
 }
-const todayTheme = () => WEEK[new Date().getDay()];
+// Sunday's fix-it challenge isn't ready, so the phone apps show a machine that day instead of a promise
+const DAYS = N ? WEEK.map(w => w.pool ? w : { ...w, theme: 'Pick of the week', pool: [...WEEK[6].pool].reverse() }) : WEEK;
+const todayTheme = () => DAYS[new Date().getDay()];
 function discoverPick(w = todayTheme(), salt = 0) { if (!w.pool) return null; const d = Math.floor(Date.now() / 864e5); return w.pool[(d + salt) % w.pool.length]; }
 function discoverTile() {
   const w = todayTheme(), id = discoverPick(w);
   if (!id) return `<button class="tile" data-tab="discover"><small>Sunday · ${w.theme}</small><b>Fix a broken machine</b><span>Coming at launch</span></button>`;
-  return `<button class="tile" data-play="${id}"><small>Discover · ${w.theme}</small><b>${L(id).title}</b><span>Free, every day</span></button>`;
+  return `<button class="tile" data-play="${id}"><small>Discover · ${w.theme}</small><b>${L(id).title}</b><span>${N ? 'New every day' : 'Free, every day'}</span></button>`;
 }
 
 // ---- Discover: one themed lesson a day, swipe through the week ----
 function discover() {
   const v = $('#view'), today = new Date().getDay();
-  const cards = [...Array(7)].map((_, k) => WEEK[(today + k) % 7]).map((w, k) => {
+  const cards = [...Array(7)].map((_, k) => DAYS[(today + k) % 7]).map((w, k) => {
     const id = discoverPick(w, 0), c = id ? colorOf(id) : '#1F2A44';
     return `<button class="fc" ${id ? `data-play="${id}"` : ''} style="background:linear-gradient(160deg, ${c}, color-mix(in srgb, ${c} 50%, #141B2D))">
       <small>${k === 0 ? 'Today' : w.day} · ${w.theme}</small><div><h2>${id ? hook(id) : 'Fix-it challenge: a broken machine arrives'}</h2><span>${id ? L(id).title : 'Find the fault against the clock. Opens at launch.'}</span></div>
-      <span>${id ? (k === 0 ? 'Tap to open · free' : 'Free on ' + w.day) : 'Sunday'}</span></button>`;
+      <span>${id ? (N ? 'Tap to open' : k === 0 ? 'Tap to open · free' : 'Free on ' + w.day) : 'Sunday'}</span></button>`;
   }).join('');
-  v.innerHTML = `<div class="top"><h1>Discover</h1></div><p class="muted sub">One free lesson a day, on a different theme each day of the week.</p><div class="feed">${cards}</div>`;
+  v.innerHTML = `<div class="top"><h1>Discover</h1></div><p class="muted sub">${N ? 'A' : 'One free'} lesson a day, on a different theme each day of the week.</p><div class="feed">${cards}</div>`;
   v.querySelectorAll('[data-play]').forEach((b, k) => b.onclick = () => { if (k > 0 && !St.pro()) return toast('That one opens on its day. Pro opens them all.'); play(b.dataset.play, null); });
 }
 
@@ -133,24 +136,26 @@ function workshop() {
 function me() {
   const v = $('#view'), p = S().profile, lv = St.level(), s = St.streaks();
   const plan = S().plan === 'free' ? 'Free' : S().plan === 'trial' ? 'Pro (preview)' : 'Pro';
-  v.innerHTML = accountCard() + `<div class="card me"><div class="av">${esc((p.name || 'S')[0].toUpperCase())}</div><div><b style="font-size:19px">${esc(p.name || 'Savvy learner')}</b><div class="muted">Level ${lv.n}: ${lv.name} · ${S().sparks} Sparks</div><span class="badge">${plan}</span></div></div>
+  v.innerHTML = accountCard() + `<div class="card me"><div class="av">${esc((p.name || 'S')[0].toUpperCase())}</div><div><b style="font-size:19px">${esc(p.name || 'Savvy learner')}</b><div class="muted">Level ${lv.n}: ${lv.name} · ${S().sparks} Sparks</div>${N ? '' : `<span class="badge">${plan}</span>`}</div></div>
     <div class="streaks"><div class="card">${icon('flame', 20, true)}<b data-count="${s.daily}">${s.daily}</b><span>days</span></div><div class="card">${icon('calendar', 20)}<b data-count="${s.weekly}">${s.weekly}</b><span>weeks</span></div><div class="card">${icon('trophy', 20)}<b data-count="${s.monthly}">${s.monthly}</b><span>months</span></div></div>
-    <div class="card lvl"><div class="t"><span>${icon('trophy', 16)} Weekly league</span><span class="muted">Opens at launch</span></div><div class="muted" style="font-size:14px">Groups of about 20 learners, ranked by Sparks each week. You can turn it off.</div></div>
+    ${N ? '' : `<div class="card lvl"><div class="t"><span>${icon('trophy', 16)} Weekly league</span><span class="muted">Opens at launch</span></div><div class="muted" style="font-size:14px">Groups of about 20 learners, ranked by Sparks each week. You can turn it off.</div></div>`}
     <h3 class="sec">Settings</h3>
     <div class="card set">
       <div><span class="k">Weekly goal</span><select id="goal">${[3, 4, 5, 6, 7].map(n => `<option value="${n}"${(p.weeklyGoal || 5) === n ? ' selected' : ''}>${n} days</option>`).join('')}</select></div>
       <div><span class="k">Theme</span><select id="th"><option value="">Match my phone</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
       <div><span class="k">Streak freezes left this week</span><b>${S().freezes}</b></div>
-      ${S().plan === 'free' ? `<div><span class="k">Go Pro</span><button class="s" id="pro">See plans</button></div>` : ''}
+      ${N ? remindRows() : ''}
+      ${!N && S().plan === 'free' ? `<div><span class="k">Go Pro</span><button class="s" id="pro">See plans</button></div>` : ''}
       <div><span class="k">Retake the quiz</span><a class="s btn ghost" style="padding:8px 12px;font-size:15px" href="${link('start')}">Start</a></div>
-      <div><span class="k">Preview: fill a few weeks of streak</span><button class="s" id="demo">Fill</button></div>
+      ${N ? '' : '<div><span class="k">Preview: fill a few weeks of streak</span><button class="s" id="demo">Fill</button></div>'}
       <div><span class="k">Reset my progress</span><button class="s" id="rst">Reset</button></div>
     </div>
     ${Acc.enabled() ? '' : '<p class="muted" style="font-size:13px;margin-top:14px">Accounts are coming: for now your progress is saved on this device only.</p>'}`;
   try { $('#th').value = localStorage.getItem('sm-theme') || ''; } catch {}
   $('#th').onchange = e => { try { localStorage.setItem('sm-theme', e.target.value); } catch {} theme(e.target.value || null); };
   $('#goal').onchange = e => { St.setProfile({ weeklyGoal: +e.target.value }); draw(); };
-  $('#demo').onclick = () => { St.demo(); toast('Filled 3 weeks of practice days.'); draw(); };
+  $('#demo') && ($('#demo').onclick = () => { St.demo(); toast('Filled 3 weeks of practice days.'); draw(); });
+  wireRemind();
   $('#rst').onclick = () => { if (confirm('Reset all your progress on this device?')) { St.reset(); location.reload(); } };
   $('#pro') && ($('#pro').onclick = upsell);
   wireAccount();
@@ -177,8 +182,8 @@ function onyxCard() {
     <button class="btn primary block" id="ago">Save my progress</button></form>`;
   return `<form class="card acct" id="oxf"><b>Save your progress</b>
     <p class="muted">Sign in and your streak and Sparks follow you to any phone or computer. We'll merge this device's progress.</p>
-    <a class="btn ghost block oxg" href="${Acc.googleUrl('/app/')}">${GOOGLE} Continue with Google</a>
-    <div class="or"><span>or</span></div>
+    ${N ? '' : `<a class="btn ghost block oxg" href="${Acc.googleUrl('/app/')}">${GOOGLE} Continue with Google</a>
+    <div class="or"><span>or</span></div>`}
     <input name="email" type="email" autocomplete="email" placeholder="Email" required value="${esc(ox.email)}">
     <div class="err" id="aerr" role="alert"></div>
     <button class="btn primary block" id="ago">Email me a code</button>
@@ -207,7 +212,7 @@ function accountCard() {
   if (!Acc.enabled()) return `<div class="card acct"><b>${icon('lock', 18)} Your progress is saved on this device</b><p class="muted">Accounts open at launch, so your streak can follow you to any phone or computer.</p></div>`;
   const u = Acc.user();
   if (!u && ox.on && !ox.pw) return onyxCard();
-  if (u) return `<div class="card acct on"><b>${icon('check', 18)} Saved to your account</b><p class="muted">${esc(u.email)} · your streak follows you to any device.</p>${mailOpt()}<button class="btn ghost sm" id="out">Sign out</button></div>`;
+  if (u) return `<div class="card acct on"><b>${icon('check', 18)} Saved to your account</b><p class="muted">${esc(u.email)} · your streak follows you to any device.</p>${mailOpt()}<button class="btn ghost sm" id="out">Sign out</button> <button type="button" class="link" id="del">Delete my account</button></div>`;
   const p = S().profile;
   return `<form class="card acct" id="af"><b>${mode === 'up' ? 'Save your progress' : 'Welcome back'}</b>
     <p class="muted">${mode === 'up' ? 'Make a free account so your streak and Sparks follow you to any device.' : 'Sign in and we\'ll merge this device\'s progress with your account.'}</p>
@@ -216,7 +221,7 @@ function accountCard() {
     <input name="password" type="password" autocomplete="${mode === 'up' ? 'new-password' : 'current-password'}" placeholder="Password (8 or more characters)" minlength="8" required>
     <div class="err" id="aerr" role="alert"></div>
     <button class="btn primary block" id="ago">${mode === 'up' ? 'Create my free account' : 'Sign in'}</button>
-    ${ox.on ? '<button type="button" class="link" id="oxnew">Back to Google or an email code</button>' : `<button type="button" class="link" id="aswap">${mode === 'up' ? 'I already have an account' : 'New here? Make an account'}</button>`}</form>`;
+    ${ox.on ? `<button type="button" class="link" id="oxnew">${N ? 'Back to an email code' : 'Back to Google or an email code'}</button>` : `<button type="button" class="link" id="aswap">${mode === 'up' ? 'I already have an account' : 'New here? Make an account'}</button>`}</form>`;
 }
 // Tips and news by email: only offered once the server has it switched on; the learner's own choice, off by default.
 let mail = null;   // { on, status } from the server, fetched once per sign-in
@@ -241,6 +246,10 @@ function wireMail() {
 function wireAccount() {
   wireMail();
   $('#out') && ($('#out').onclick = () => { Acc.signOut(); mail = null; who(null); toast('Signed out. Your progress stays on this device too.'); draw(); });
+  $('#del') && ($('#del').onclick = async () => {
+    if (!confirm('Delete your SavvyMe account? Your saved progress, name and email are removed from our server for good.')) return;
+    try { await Acc.remove(); mail = null; who(null); St.reset(); toast('Your SavvyMe account is deleted.'); draw(); } catch (err) { toast(err.message); }
+  });
   wireOnyx();
   const f = $('#af'); if (!f) return;
   $('#aswap') && ($('#aswap').onclick = () => { mode = mode === 'up' ? 'in' : 'up'; draw(); });
@@ -253,6 +262,25 @@ function wireAccount() {
       toast(mode === 'up' ? 'Account made. Your progress is saved.' : 'Signed in. Progress merged.'); draw();
     } catch (err) { $('#aerr').textContent = err.message; b.disabled = false; }
   };
+}
+
+// ---- the daily reminder (phone apps only): planned on the phone itself, off until the learner turns it on ----
+const rem = () => { try { return JSON.parse(localStorage.getItem('sm-remind')) || {}; } catch { return {}; } };
+function planRemind(ask) { const s = St.streaks(); return N.remind({ ...rem(), doneToday: s.today, streak: s.daily }, ask); }
+function remindRows() {
+  const r = rem();
+  return `<div><span class="k">Daily reminder</span><select id="ron"><option value="">Off</option><option value="1"${r.on ? ' selected' : ''}>On</option></select></div>
+      ${r.on ? `<div><span class="k">Remind me at</span><input type="time" id="rat" value="${r.time || '18:00'}"></div>` : ''}`;
+}
+function wireRemind() {
+  if (!N) return;
+  const set = async (r, ask) => {
+    localStorage.setItem('sm-remind', JSON.stringify(r));
+    if (!await planRemind(ask) && r.on) { localStorage.setItem('sm-remind', JSON.stringify({ ...r, on: false })); toast('Turn on notifications for SavvyMe in your phone\'s settings.'); }
+    draw();
+  };
+  $('#ron').onchange = e => set({ time: '18:00', ...rem(), on: !!e.target.value }, true);
+  $('#rat') && ($('#rat').onchange = e => e.target.value && set({ ...rem(), time: e.target.value }));
 }
 
 function upsell() {
@@ -287,7 +315,12 @@ function play(id, cid, replay = false, paywall = false) {
         <button class="btn primary block" id="nx" style="margin-top:22px">${icon('play', 18, true)} Open it</button></div></div>`;
     }
     if (step === 1) {
-      P.innerHTML = bar(1) + `<div class="frame"><div class="load">Opening ${esc(l.title)}…</div><iframe src="${l.url}" allow="autoplay; fullscreen; xr-spatial-tracking" title="${esc(l.title)}"></iframe></div>
+      if (N && !N.online() && !N.offlineReady(id)) {
+        P.innerHTML = bar(1) + `<div class="pbody"><div class="pin"><div class="hook"><h1>You're offline</h1><p>${esc(l.title)} needs the internet. The first week of every course works without it.</p></div>
+          <button class="btn primary block" id="nx" style="margin-top:22px">Try again</button></div></div>`;
+        $('#px').onclick = close; $('#nx').onclick = scene; return;
+      }
+      P.innerHTML = bar(1) + `<div class="frame"><div class="load">Opening ${esc(l.title)}…</div><iframe src="${N ? N.lessonUrl(id, l.url) : l.url}" allow="autoplay; fullscreen; xr-spatial-tracking" title="${esc(l.title)}"></iframe></div>
         <div class="fbar"><span class="tip">Tap Play, turn it, try Break it. Done exploring?</span><button class="btn primary" id="nx" style="padding:12px 18px">${checks.length ? 'Quick check' : 'I\'m done'}</button></div>`;
     }
     if (step === 2) {
@@ -309,6 +342,7 @@ function play(id, cid, replay = false, paywall = false) {
     if (step === 3) {
       const out = St.finish(id, cid || (c && S().active === c.id ? c.id : null), right, checks.length);
       const s = out.after;
+      if (N) planRemind();
       track('lesson_finish', { lesson: id, course: c && c.id, right, total: checks.length, streak: s.daily, first_today: out.first });
       const msg = out.milestone ? `${out.milestone}-day streak!` : out.first ? (s.daily > 1 ? `${s.daily} days in a row!` : 'Streak started!') : 'Nice work!';
       P.innerHTML = bar(3) + `<div class="pbody"><div class="pin"><div class="res"><div class="flame">${icon('flame', 110, true)}</div><h1>${msg}</h1>
@@ -316,8 +350,8 @@ function play(id, cid, replay = false, paywall = false) {
         <div class="gain"><span class="pill spark">${icon('spark', 16, true)} +${out.sparks} Sparks</span><span class="pill fire">${icon('flame', 16, true)} ${s.daily} day${s.daily === 1 ? '' : 's'}</span><span class="pill">${s.weekDays}/${s.goal} this week</span></div>
         <div class="sharecard notch" style="background:linear-gradient(135deg, ${color}, color-mix(in srgb, ${color} 55%, #000))"><small>I learned on SavvyMe today</small><b>${hook(id)}</b><span>${l.title} · in 5 minutes</span></div>
         <div style="display:flex;gap:10px"><button class="btn ghost" id="sh" style="flex:1">${icon('share', 18)} Share</button><button class="btn primary" id="nx" style="flex:1">Done</button></div></div></div></div>`;
-      $('#sh').onclick = async () => { const t = `I learned "${hook(id)}" on SavvyMe in 5 minutes.`; const u = link('home');
-        try { if (navigator.share) await navigator.share({ title: 'SavvyMe', text: t, url: u }); else { await navigator.clipboard.writeText(t + ' ' + u); toast('Copied, paste it anywhere.'); } } catch {} };
+      $('#sh').onclick = async () => { const t = `I learned "${hook(id)}" on SavvyMe in 5 minutes.`; const u = N ? N.site : link('home');
+        try { if (N) await N.share({ title: 'SavvyMe', text: t, url: u }); else if (navigator.share) await navigator.share({ title: 'SavvyMe', text: t, url: u }); else { await navigator.clipboard.writeText(t + ' ' + u); toast('Copied, paste it anywhere.'); } } catch {} };
       setTimeout(() => confetti(innerWidth / 2, innerHeight * .3, out.milestone ? 160 : 110), 250);
       $('#nx').onclick = close; $('#px').onclick = close; return;
     }
@@ -331,6 +365,11 @@ function play(id, cid, replay = false, paywall = false) {
 const esc = s => String(s || '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 addEventListener('keydown', e => { if (e.key === 'Escape' && !P.hidden) $('#px')?.click(); });
 draw();
+if (N) {
+  planRemind();
+  N.onResume(() => { planRemind(); if (P.hidden) draw(); });
+  N.onBack(() => { if (!P.hidden) { $('#px')?.click(); return true; } if (sub) { sub = null; draw(); return true; } if (tab !== 'today') { tab = 'today'; draw(); return true; } return false; });
+}
 // signed in on this device: renew the sign-in, merge with the server's copy, then redraw with the merged progress
 if (Acc.user()) { who(Acc.user().id); Acc.start().then(() => draw()); }
 // sign-in through Onyx: is it on here, and are we coming back from Google (#signin=, #profile=)?

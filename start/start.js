@@ -1,5 +1,6 @@
 // The sign-up quiz at start.savvymeapp.com: about twenty short steps in four stages. It asks about you, lets you try
 // three real things on the way (a jet engine, a circuit, a chatbot's next word), builds your plan, then offers Pro.
+import { N } from '../shared/native.js';
 import { logo, link, icon } from '../shared/brand.js';
 import { COURSES, GOALS, course } from '../shared/courses.js';
 import { LESSONS } from '../shared/lessons.js';
@@ -212,15 +213,16 @@ function stepPlan(m) {
 }
 
 function stepName(m) {
-  m.innerHTML = `<h1>What should we call you?</h1><p class="hint">So your streaks and certificates have your name on them.</p>
+  m.innerHTML = `<h1>What should we call you?</h1><p class="hint">${N ? 'So your plan and streaks have your name on them.' : 'So your streaks and certificates have your name on them.'}</p>
     <label class="field"><span>First name</span><input id="nm" autocomplete="given-name" maxlength="30" placeholder="Your first name" value="${A.name || ''}"></label>
-    <p class="note">Accounts and email sign-in open at launch. For now your progress stays on this device.</p>` + foot('Continue', !A.name);
+    <p class="note">${N ? 'Your progress stays on this device. You can sign in later, on the Me tab, to save it.' : 'Accounts and email sign-in open at launch. For now your progress stays on this device.'}</p>` + foot('Continue', !A.name);
   const nm = $('#nm'); nm.oninput = () => { $('#next').disabled = !nm.value.trim(); };
   nm.onkeydown = e => { if (e.key === 'Enter' && nm.value.trim()) $('#next').click(); };
   $('#next').onclick = () => { A.name = nm.value.trim(); next(); };
 }
 
 function stepPay(m) {
+  if (N) return finish('free');   // nothing is for sale in the phone apps
   const c = course(A.course);
   let sel = 'year', monthly = false;
   const tiers = () => [

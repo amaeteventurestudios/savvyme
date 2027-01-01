@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SavvyMe</string>
+    <string name="title_activity_main">SavvyMe</string>
+    <string name="package_name">com.amaete.savvyme</string>
+    <string name="custom_url_scheme">com.amaete.savvyme</string>
+</resources>
