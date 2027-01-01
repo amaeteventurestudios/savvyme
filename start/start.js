@@ -1,5 +1,6 @@
 // The sign-up quiz at start.savvymeapp.com: about twenty short steps in four stages. It asks about you, lets you try
 // three real things on the way (a jet engine, a circuit, a chatbot's next word), builds your plan, then offers Pro.
+import { N } from '../shared/native.js';
 import { logo, link, icon } from '../shared/brand.js';
 import { COURSES, GOALS, course } from '../shared/courses.js';
 import { LESSONS } from '../shared/lessons.js';
@@ -211,16 +212,18 @@ function stepPlan(m) {
   setTimeout(() => confetti(innerWidth / 2, innerHeight * .28, 110), 350);
 }
 
+const esc = s => String(s || '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 function stepName(m) {
-  m.innerHTML = `<h1>What should we call you?</h1><p class="hint">So your streaks and certificates have your name on them.</p>
-    <label class="field"><span>First name</span><input id="nm" autocomplete="given-name" maxlength="30" placeholder="Your first name" value="${A.name || ''}"></label>
-    <p class="note">Accounts and email sign-in open at launch. For now your progress stays on this device.</p>` + foot('Continue', !A.name);
+  m.innerHTML = `<h1>What should we call you?</h1><p class="hint">${N ? 'So your plan and streaks have your name on them.' : 'So your streaks and certificates have your name on them.'}</p>
+    <label class="field"><span>First name</span><input id="nm" autocomplete="given-name" maxlength="30" placeholder="Your first name" value="${esc(A.name)}"></label>
+    <p class="note">${N ? 'Your progress stays on this device. You can sign in later, on the Me tab, to save it.' : 'Accounts and email sign-in open at launch. For now your progress stays on this device.'}</p>` + foot('Continue', !A.name);
   const nm = $('#nm'); nm.oninput = () => { $('#next').disabled = !nm.value.trim(); };
   nm.onkeydown = e => { if (e.key === 'Enter' && nm.value.trim()) $('#next').click(); };
   $('#next').onclick = () => { A.name = nm.value.trim(); next(); };
 }
 
 function stepPay(m) {
+  if (N) return finish('free');   // nothing is for sale in the phone apps
   const c = course(A.course);
   let sel = 'year', monthly = false;
   const tiers = () => [
@@ -230,7 +233,7 @@ function stepPay(m) {
     { id: 'free', h: 'Free', amt: '$0', p: 'The Discover feed and the first week of every course' },
   ];
   const draw = () => {
-    m.innerHTML = `<div class="pw"><h1>${A.name ? A.name + ', get' : 'Get'} the whole course</h1><p class="hint">${c.title}: all ${c.lessons.length} lessons, plus every other course.</p>
+    m.innerHTML = `<div class="pw"><h1>${A.name ? esc(A.name) + ', get' : 'Get'} the whole course</h1><p class="hint">${c.title}: all ${c.lessons.length} lessons, plus every other course.</p>
       <ul class="perks">${['Every course, start to finish', 'Review that brings back what you missed', 'Listen mode and certificates', 'Daily, weekly and monthly streaks'].map(t => `<li>${icon('check', 18)}${t}</li>`).join('')}</ul>
       ${tiers().map(t => `<button class="tier${sel === t.id ? ' sel' : ''}" data-v="${t.id}">${t.best ? '<span class="chip">Best value</span>' : ''}<div class="row"><h3>${t.h}</h3><span class="amt">${t.amt}</span></div><p>${t.p}</p></button>`).join('')}
       <button class="btn primary block" id="buy">${sel === 'free' ? 'Start learning free' : sel === 'year' ? 'Start my 7-day free trial' : sel === 'week' ? 'Get Pro weekly' : 'Get Pro monthly'}</button>

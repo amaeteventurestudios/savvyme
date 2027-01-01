@@ -35,6 +35,12 @@ export async function signUp(email, password, name) {
   return signIn(email, password);
 }
 export function signOut() { auth = null; keep(); }
+// removes the SavvyMe record (progress, name, email) on the server for good; the learner's own rule in pb_migrations allows it
+export async function remove() {
+  clearTimeout(timer);
+  await call(`/api/collections/users/records/${auth.record.id}`, { method: 'DELETE' });
+  signOut();
+}
 
 // ---- sign-in through Onyx: one account for every studio product, shown as SavvyMe ----
 let onyx = null;

@@ -51,7 +51,7 @@ Family $89.99/year for 5. Stripe through the Noveniqe account (as Agent Grand Pr
 3. Lesson pages: an `?embed` mode that hides their own menus inside the player, and a 5-minute cut (a `daily` field).
 4. Spaced review with ts-fsrs (MIT), push reminders, the home-screen streak widget.
 5. Teardowns lessons once that site is hosted; fix-it challenges; weekly leagues.
-6. Capacitor (MIT) wrappers for the App Store and Google Play.
+6. iPhone and Android apps: started in `mobile/` (Capacitor 8), see `mobile/README.md`. Next: try on real phones, store pages, sign-up.
 
 ## Deploy
 SavvyMe deploys from the **noveniqe** repo (workflow "SavvyMe (deploy)"), like Jisste and Isoteh: it uses the server

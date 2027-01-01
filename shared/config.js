@@ -10,4 +10,5 @@ export const ONE_HOST = ['savvyme.amaete.com', 'savvyme.noveniqe.com'];
 let api = '';
 try { api = localStorage.getItem('sm-api') || ''; } catch {}
 if (!api && (/^app\./.test(location.hostname) || ONE_HOST.includes(location.hostname))) api = location.origin;
+if (!api && window.SavvyNative) api = window.SavvyNative.site;   // the phone apps (mobile/) talk to the live server
 export const API = api;
